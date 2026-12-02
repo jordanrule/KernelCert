@@ -15,7 +15,7 @@ RIEMANNFILES := \
 	theories/Riemann/Zeta.v \
 	theories/Riemann/Theta.v
 
-.PHONY: all ntk quantum riemann rh-pdf clean
+.PHONY: all kernel ntk quantum riemann collatz rh-pdf clean
 
 ntk:
 	@for file in $(NTKFILES); do \
@@ -23,19 +23,25 @@ ntk:
 		coqc $(COQFLAGS) $$file || exit $$?; \
 	done
 
+kernel:
+	coqc $(COQFLAGS) theories/Kernel/Core.v
+
 quantum:
 	@for file in $(QUANTUMFILES); do \
 		echo "coqc $(COQFLAGS) $$file"; \
 		coqc $(COQFLAGS) $$file || exit $$?; \
 	done
 
-riemann:
+riemann: kernel
 	@for file in $(RIEMANNFILES); do \
 		echo "coqc $(COQFLAGS) $$file"; \
 		coqc $(COQFLAGS) $$file || exit $$?; \
 	done
 
-all: ntk quantum riemann
+collatz: kernel
+	coqc $(COQFLAGS) theories/Collatz/Harmonic.v
+
+all: ntk quantum riemann collatz
 
 rh-pdf:
 	@command -v pdflatex >/dev/null 2>&1 || { echo "pdflatex not found; install a TeX distribution first."; exit 1; }

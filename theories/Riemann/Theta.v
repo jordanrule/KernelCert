@@ -7,13 +7,14 @@
 *)
 
 From Stdlib Require Import Reals Ring.
+From KernelCert.Kernel Require Import Core.
 From KernelCert.Riemann Require Import Zeta.
 
 Local Open Scope R_scope.
 
 Module ThetaKernel.
 
-Import ZetaKernel.
+Import FiniteKernel ZetaKernel.
 
 Definition theta_weight (k : nat) (t : R) : R :=
   exp (- t * INR (S k) ^ 2).
@@ -63,42 +64,6 @@ Proof.
   - rewrite IH.
     unfold kernel_of.
     ring.
-Qed.
-
-Theorem kernel_row_sum_for_scale :
-  forall (a : R) (K : nat -> nat -> R) x ys ds,
-    kernel_row_sum_for (fun m n => a * K m n) x ys ds =
-    a * kernel_row_sum_for K x ys ds.
-Proof.
-  intros a K x ys.
-  induction ys as [| y ys IH]; intros ds.
-  - destruct ds; simpl; ring.
-  - destruct ds as [| d ds].
-    + simpl. ring.
-    + simpl. rewrite IH. ring.
-Qed.
-
-Theorem kernel_cross_quadratic_for_scale :
-  forall (a : R) (K : nat -> nat -> R) ys ds xs cs,
-    kernel_cross_quadratic_for (fun m n => a * K m n) ys ds xs cs =
-    a * kernel_cross_quadratic_for K ys ds xs cs.
-Proof.
-  intros a K ys ds xs.
-  induction xs as [| x xs IH]; intros cs.
-  - destruct cs; simpl; ring.
-  - destruct cs as [| c cs].
-    + simpl. ring.
-    + simpl. rewrite kernel_row_sum_for_scale, IH. ring.
-Qed.
-
-Theorem kernel_quadratic_for_scale :
-  forall (a : R) (K : nat -> nat -> R) xs cs,
-    kernel_quadratic_for (fun m n => a * K m n) xs cs =
-    a * kernel_quadratic_for K xs cs.
-Proof.
-  intros a K xs cs.
-  unfold kernel_quadratic_for.
-  apply kernel_cross_quadratic_for_scale.
 Qed.
 
 Theorem theta_dirichlet_kernel_quadratic_nonnegative :
