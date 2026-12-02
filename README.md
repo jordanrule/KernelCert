@@ -120,11 +120,41 @@ make clean
 
 This section introduces a compact, assumption-explicit formalization of quantum neural tangent kernel concepts. The structure now mirrors common QNTK literature flow: state primitives (superposition/entanglement), then derived kernel properties (noise robustness and scaling). The large-system scaling lemmas play the same asymptotic role that infinite-width limits play in the classical NTK track.
 
+The NTK section constructs a kernel from model derivatives. Here, the Coq
+model starts with a nonnegative scalar kernel estimate and studies how noise,
+system size, and assumed quantum gains change it; it does not derive a
+quantum-circuit Jacobian kernel.
+
 ### What is formalized here?
 
 1. **Fault Tolerance (non-vacuous bound)**: for nonnegative ideal signal and error rate in `[0,1]`, the noisy QNTK estimate is proved to stay between `0` and the ideal value.
+
+   ```math
+   Q_{\mathrm{noisy}} = Q_{\mathrm{ideal}}(1-\varepsilon),
+   \qquad 0 \le Q_{\mathrm{noisy}} \le Q_{\mathrm{ideal}}.
+   ```
+
+   Here $Q_{\mathrm{ideal}}\ge0$ and $0\le\varepsilon\le1$ are explicit
+   assumptions of the scalar attenuation model.
 2. **Scalability (linear and monotone)**: the size-indexed QNTK surrogate is linear in system size, monotone under nonnegative per-qubit contribution, and has a one-step increment law.
+
+   ```math
+   Q_n = n q,\qquad Q_{n+1}=Q_n+q.
+   ```
+
+   Here $n$ is the number of qubits and $q\ge0$ is an assumed per-qubit
+   contribution, so increasing $n$ cannot decrease the estimate.
 3. **Compositional quantum gains**: superposition and entanglement gains are represented explicitly as abstract nonnegative contributions used in a derived effective QNTK estimate.
+
+   ```math
+   Q_{\mathrm{effective}}
+   = n(q_{\mathrm{base}}+g_{\mathrm{superposition}}+g_{\mathrm{entanglement}})
+     (1-\varepsilon)\ge0.
+   ```
+
+   The base contribution and both gains are assumed nonnegative, with
+   $0\le\varepsilon\le1$; the theorem verifies that combining them preserves
+   nonnegativity, rather than proving a quantum advantage.
 
 ### File layout
 
@@ -159,7 +189,7 @@ This project remains a pedagogical artifact focused on foundational principles, 
 ## Riemann Harmonic Kernels
 
 The analytic zeta function begins with the Dirichlet series
-$\zeta(s)=\sum_{r\ge1}r^{-s}$ for $\operatorname{Re}(s)>1$. This Coq
+$\zeta(s)=\sum_{r\ge1}r^{-s}$ when the real part of $s$ is greater than 1. This Coq
 development does not formalize the complex function or its zeros. It
 formalizes finite real-valued kernels that illustrate how kernel positivity
 can be built and verified step by step.
