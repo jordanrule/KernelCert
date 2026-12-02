@@ -166,8 +166,8 @@ expectation function:
   equals the true derivative of $f$ in every parameter.
 - `JacobianKernel.v` builds the kernel from those shifts, proves it
   symmetric and positive semidefinite, and derives noise and qubit scaling.
-- `KernelProof.v` keeps the earlier scalar surrogates; the Jacobian kernel
-  recovers its linear scaling law for the product circuit.
+- `JacobianKernel.v` also keeps the earlier scalar noise/scaling surrogates;
+  the Jacobian kernel recovers their linear scaling law for the product circuit.
 
 Modeling convention: a complex Hilbert space $\mathbb C^d$ is represented by
 its real form $\mathbb R^{2d}$, where Hermitian observables are symmetric
@@ -266,13 +266,7 @@ derived rather than assumed for this circuit.
 - `theories/Quantum/Circuit.v`:
   states, unitary rotation gates, observables and circuits; the trigonometric form of the expectation value; the exact parameter-shift rule; the kernel-is-gradient-inner-product theorem; and the single-qubit RY instance.
 - `theories/Quantum/JacobianKernel.v`:
-  parameter-shift Jacobian kernel, its Gram properties, noise scaling, the product-circuit instance, and bridges to `KernelProof.v`.
-- `theories/Quantum/KernelProof.v`:
-  assumption-explicit QNTK proof layer with:
-  - multiplicative noise attenuation model,
-  - formal lower/upper noise bound,
-  - linear and monotone size scaling lemmas,
-  - effective estimate construction from base + superposition + entanglement gains.
+  parameter-shift Jacobian kernel, its Gram properties, noise scaling, the product-circuit instance, and the assumption-explicit scalar surrogates (noise attenuation, linear size scaling, compositional gains) it bridges to.
 - `theories/Quantum/Superposition.v`:
   minimal linear-combination state model used as a superposition-side primitive.
 - `theories/Quantum/Entanglement.v`:

@@ -9,8 +9,8 @@ NTKFILES := \
 QUANTUMFILES := \
 	theories/Quantum/Entanglement.v \
 	theories/Quantum/Superposition.v \
-	theories/Quantum/KernelProof.v \
-	theories/Quantum/JacobianKernel.v
+	theories/Quantum/JacobianKernel.v \
+	theories/Quantum/Circuit.v
 
 RIEMANNFILES := \
 	theories/Riemann/Zeta.v \

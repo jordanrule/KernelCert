@@ -1,5 +1,6 @@
 -Q theories KernelCert
 
+theories/Kernel/Core.v
 theories/NTK/Core.v
 theories/NTK/Asymptotic.v
 theories/NTK/Affine.v
@@ -7,6 +8,8 @@ theories/NTK/JacobianMap.v
 theories/NTK/Examples.v
 theories/Quantum/Entanglement.v
 theories/Quantum/Superposition.v
-theories/Quantum/KernelProof.v
+theories/Quantum/JacobianKernel.v
+theories/Quantum/Circuit.v
 theories/Riemann/Zeta.v
-
+theories/Riemann/Theta.v
+theories/Collatz/Harmonic.v
