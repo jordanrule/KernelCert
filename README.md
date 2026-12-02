@@ -21,23 +21,23 @@ This section isolates the core empirical NTK idea:
 This Coq project proves a tiny but useful slice of NTK theory:
 
 1. A finite-dimensional feature-map kernel
-   \[
+   $$
    K_\phi(x, y) = \langle \phi(x), \phi(y) \rangle
-   \]
+   $$
    is symmetric.
 2. Its finite Gram quadratic form is nonnegative, i.e. it is positive semidefinite in the standard kernel sense.
 3. For a scalar affine network
-   \[
+   $$
    f_{(w,b)}(x) = wx + b,
-   \]
+   $$
    the parameter-Jacobian feature is
-   \[
+   $$
    \phi(x) = (x, 1),
-   \]
+   $$
    so the induced NTK is
-   \[
+   $$
    K(x,y) = xy + 1.
-   \]
+   $$
 4. A width-indexed NTK family converges pointwise to a limiting kernel under eventual feature stability (formalized in `pointwise_limit_of_width_kernels`).
 5. If the Jacobian feature is parameter-independent, the NTK is constant across training time indices.
 6. A polynomial Jacobian-map case study is embedded as an NTK feature source: the map is defined in Coq, the listed four preimages are proved to share the image `(1,0,0)`, and the induced projected NTK inherits symmetry/PSD/convergence/constancy results from the core theory.
@@ -50,9 +50,9 @@ This is intentionally small and illustrative. It gives a concrete formal proof o
 
 The NTK of a model is the inner product of output derivatives with respect to parameters. For a scalar-output network `f(θ, x)`, the empirical NTK is
 
-\[
+$$
 K(x,y) = \left\langle \nabla_\theta f(\theta, x), \nabla_\theta f(\theta, y) \right\rangle.
-\]
+$$
 
 In the infinite-width regime this kernel can become nearly constant during training, which is one of the key reasons NTKs are useful in theory: gradient descent can then be approximated by kernel regression dynamics. This repository includes a formal pointwise convergence theorem for width-indexed NTKs under eventual feature stability assumptions.
 
@@ -151,39 +151,45 @@ This project remains a pedagogical artifact focused on foundational principles, 
 ## Riemann Harmonic Kernels
 
 The analytic zeta function begins with the Dirichlet series
-\(\zeta(s)=\sum_{r\ge1}r^{-s}\) for \(\operatorname{Re}(s)>1\). This Coq
+$\zeta(s)=\sum_{r\ge1}r^{-s}$ for $\operatorname{Re}(s)>1$. This Coq
 development does not formalize the complex function or its zeros. It
 formalizes finite real-valued kernels that illustrate how kernel positivity
 can be built and verified step by step.
 
 ### What is formalized here?
 
-1. **Harmonic feature kernel:** the feature \(h(n)=1/(n+1)\) induces
-   \(K(m,n)=h(m)h(n)\). Coq proves the feature is positive and non-increasing,
+1. **Harmonic feature kernel:** the feature $h(n)=1/(n+1)$ induces
+   $K(m,n)=h(m)h(n)$. Coq proves the feature is positive and non-increasing,
    and that the kernel is symmetric with nonnegative finite quadratic forms.
-2. **Finite zeta Dirichlet kernel:** for a natural-number cutoff \(N\),
-   \[
+2. **Finite zeta Dirichlet kernel:** for a natural-number cutoff $N$,
+
+   $$
    Z_N(m,n)=\sum_{r=1}^{N}r^{-(m+n)}.
-   \]
-   When \(m+n>1\), these partial sums converge to \(\zeta(m+n)\); this
+   $$
+
+   When $m+n>1$, these partial sums converge to $\zeta(m+n)$; this
    development proves facts about each finite sum, not that limit. The kernel
    is defined inductively from the empty sum, adding one feature outer
    product at each step. Its finite Gram form is a sum of squares,
-   \[
+
+   $$
    \sum_{i,j}c_i c_j Z_N(n_i,n_j)
    =\sum_{r=1}^{N}\left(\sum_i c_i r^{-n_i}\right)^2\ge0,
-   \]
+   $$
+
    so Coq proves its symmetry and positive semidefiniteness.
 3. **Finite theta-weighted kernel:**
    `theories/Riemann/Theta.v` defines
-   \[
+
+   $$
    T_{N,t}(m,n)=\sum_{r=1}^{N}e^{-t r^2}r^{-(m+n)}.
-   \]
+   $$
+
    Its inductive definition adds one Gaussian-weighted feature outer product
-   at each step. Since each weight \(e^{-t r^2}\) is positive, its finite
+   at each step. Since each weight $e^{-t r^2}$ is positive, its finite
    Gram form is also a sum of nonnegative weighted squares. Coq proves
    symmetry and positive semidefiniteness for every finite cutoff and real
-   \(t\); at \(t=0\), it proves \(T_{N,0}=Z_N\).
+   $t$; at $t=0$, it proves $T_{N,0}=Z_N$.
 
 The community project
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
