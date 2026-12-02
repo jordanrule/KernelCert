@@ -167,20 +167,21 @@ two parameters, scalar inputs.
 
 ## The quantum NTK (`theories/Quantum`)
 
-- `Circuit.v` builds $f(\theta,x)$ from states, unitary gates, an input
-  encoding and an observable. A complex Hilbert space $\mathbb C^d$ is
-  modeled by its real form $\mathbb R^{2d}$, which is an exact
-  reformulation. Each parameter drives one rotation gate. The file proves
-  that $f$ depends on each parameter as $A+B\cos t+D\sin t$ and from this the
-  **exact parameter-shift rule**
+`Circuit.v` builds $f(\theta,x)$ from states, unitary gates, an input
+encoding and an observable. A complex Hilbert space $\mathbb C^d$ is modeled
+by its real form $\mathbb R^{2d}$, which is an exact reformulation. Each
+parameter drives one rotation gate. The file proves that $f$ depends on each
+parameter as $A+B\cos t+D\sin t$, and from this the **exact parameter-shift
+rule**:
 
-  ```math
-  \frac{\partial f}{\partial\theta_k}
-  =\tfrac12\Bigl(f\bigl(\theta+\tfrac\pi2 e_k,x\bigr)-f\bigl(\theta-\tfrac\pi2 e_k,x\bigr)\Bigr).
-  ```
+```math
+\frac{\partial f}{\partial\theta_k}
+=\tfrac12\Bigl(f\bigl(\theta+\tfrac\pi2 e_k,x\bigr)-f\bigl(\theta-\tfrac\pi2 e_k,x\bigr)\Bigr)
+```
 
-  `circuit_shift_is_jacobian` states this as `Jacobian.is_jacobian`, so the
-  shift features are the true Jacobian of every circuit of this form.
+`circuit_shift_is_jacobian` states this as `Jacobian.is_jacobian`, so the
+shift features are the true Jacobian of every circuit of this form.
+
 - `JacobianKernel.v` defines `qntk` as the shared `jacobian_kernel` of the
   shift features. Symmetry, positive semidefiniteness and nonnegativity on the
   diagonal are instances of the shared theorems, and `noisy_qntk_scaling`
