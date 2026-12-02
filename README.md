@@ -1,12 +1,18 @@
 # KernelCert
 
-`KernelCert` is a small Coq project built around three kernel-oriented proof tracks: a classical NTK, a quantum neural tangent kernel surrogate, and a Riemann harmonic development. The basic idea is simple: show that important kernel facts can be checked formally, while also recording one asymptotic theme in each track. Those themes are infinite-width convergence, large-system scaling, and harmonic decay. The repository is intentionally small, but the structure leaves room for more kernel families in the future.
+`KernelCert` is a small Coq project built around four kernel-oriented proof tracks: a classical NTK, a quantum neural tangent kernel surrogate, Riemann harmonic kernels, and a Collatz harmonic trajectory kernel. The basic idea is simple: show that important kernel facts can be checked formally, from infinite-width convergence and large-system scaling to harmonic features and cycle characterization.
 
 At a glance:
 
 - **NTK**: a simple finite-feature kernel with an infinite-width convergence theorem and a training-time constancy theorem.
 - **Quantum NTK**: a Quantum NTK-style model that remains scalable and fault-tolerant as the system grows.
 - **Riemann Harmonic**: harmonic features, finite Dirichlet sums, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
+- **Collatz Harmonic**: reciprocal features along Collatz trajectories, a positive-semidefinite kernel, and an exact kernel-distance characterization of nontrivial cycles.
+
+The Riemann and Collatz tracks share `theories/Kernel/Core.v`, which defines
+finite feature kernels and Gram forms, proves rank-one positivity, and
+provides addition and scaling identities. Their use-case definitions remain
+separate; Collatz has no dependency on the Riemann development.
 
 ## Neural Tangent Kernel (NTK)
 
@@ -101,7 +107,7 @@ If Coq is installed, build the project from this directory with:
 make ntk
 ```
 
-To build both NTK and Quantum proof targets together:
+To build all Coq targets:
 
 ```sh
 make all
@@ -258,6 +264,95 @@ If Coq is installed, build the Riemann kernel target from this directory with:
 
 ```sh
 make riemann
+```
+
+To build all Coq targets:
+
+```sh
+make all
+```
+
+To clean generated Coq artifacts:
+
+```sh
+make clean
+```
+
+## Collatz Harmonic Kernels
+
+The Collatz rule repeatedly halves an even number or replaces an odd number
+by three times that number plus one. Here we use the shortcut map $T$, which
+also halves the odd result in the same step:
+
+```math
+T(n)=
+\begin{cases}
+n/2 & n\text{ even},\\
+(3n+1)/2 & n\text{ odd}.
+\end{cases}
+```
+
+Its familiar positive cycle is $1\to2\to1$. The full Collatz conjecture says
+every positive starting value eventually reaches this cycle. This development
+instead characterizes possible nontrivial cycles using a harmonic kernel;
+it does not prove that they are absent or that every trajectory reaches 1.
+
+### What is formalized here?
+
+**Harmonic trajectory features and kernel.** Write $T^j(n)$ for $j$ repeated
+steps, with $T^0(n)=n$. The reciprocal feature and finite trajectory kernel are
+
+```math
+h_j(n)=\frac{1}{1+T^j(n)},\qquad
+C_N(m,n)=\sum_{j=0}^{N-1}h_j(m)h_j(n).
+```
+
+Both iteration and the kernel are defined recursively on natural numbers.
+Each new observation adds one feature outer product. Coq proves symmetry and
+positive semidefiniteness for every finite horizon $N$. Here "harmonic"
+describes the reciprocal feature, not a harmonic-function property of $T$.
+
+**Kernel-based characterization of nontrivial cycles.** The kernel defines
+a squared distance between the observed trajectory features:
+
+```math
+D_N(m,n)=C_N(m,m)+C_N(n,n)-2C_N(m,n)
+=\sum_{j=0}^{N-1}\bigl(h_j(m)-h_j(n)\bigr)^2.
+```
+
+Coq proves this sum-of-squares identity and nonnegativity. For every $N\ge1$,
+it also proves $D_N(m,n)=0$ exactly when $m=n$: the initial reciprocal feature
+already distinguishes every pair of starting values. Consequently, for
+$n\ge3$ and a positive proposed period $p$,
+
+```math
+D_N(n,T^p(n))=0\quad\Longleftrightarrow\quad T^p(n)=n.
+```
+
+The theorem `nontrivial_cycle_iff_kernel_distance_zero` packages this as an
+exact characterization of nontrivial cycle witnesses, including the
+restrictions on the starting value and period. The period need not be the
+smallest one. This is a verified reformulation of cycle detection, not a
+method that rules cycles out: zero distance still requires an actual return.
+The positive horizon matters; an empty horizon gives zero distance for
+every pair of numbers.
+
+### File layout
+
+- `theories/Collatz/Harmonic.v`:
+  the shortcut Collatz map, recursive trajectories and harmonic kernel,
+  symmetry/positive-semidefinite proofs, the squared-distance identity,
+  and the nontrivial-cycle characterization.
+
+The development reuses the finite Gram-form helpers in
+`theories/Kernel/Core.v`.
+
+### Build
+
+If Coq is installed, build the Collatz kernel and its helper dependency with:
+
+```sh
+make collatz
 ```
 
 To build all Coq targets:
