@@ -200,17 +200,6 @@ shift features are the true Jacobian of every circuit of this form.
   the scaling surrogate to a real circuit. `Superposition.v` and
   `Entanglement.v` are minimal state primitives for them.
 
-## Scope and limitations
-
-- The formalization is exact about finite algebra and real analysis (kernels,
-  Jacobians, parameter-shift derivatives, convergence of real sequences).
-- It does **not** formalize random initialization, deep architectures, or the
-  concentration argument that makes the NTK deterministic at infinite width.
-  Width limits are proved from convergence or averaging assumptions on the
-  Jacobian features, which are the deterministic core of that argument.
-- It does not claim that kernels make good learners or that quantum models
-  have an advantage.
-
 ## Build
 
 Coq (with the Stdlib reals library) is required.
