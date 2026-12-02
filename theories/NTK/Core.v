@@ -1,7 +1,7 @@
 From Stdlib Require Import Reals List Psatz Ring FunctionalExtensionality.
 Import ListNotations.
 
-From KernelCert.Kernel Require Import Core.
+From KernelCert.Kernel Require Import Core Jacobian.
 
 Local Open Scope R_scope.
 
@@ -178,6 +178,22 @@ Theorem kernel_of_as_rank_one_sum :
 Proof.
   intros phi x y.
   unfold kernel_of, dot, GramKernel.rank_one, component1, component2.
+  ring.
+Qed.
+
+(** The 2D NTK is the shared Jacobian kernel of its two feature components. *)
+Definition components (phi : R -> vec2) (k : nat) (x : R) : R :=
+  match k with
+  | O => fst (phi x)
+  | _ => snd (phi x)
+  end.
+
+Theorem kernel_of_is_jacobian_kernel :
+  forall phi x y,
+    kernel_of phi x y = Jacobian.jacobian_kernel (components phi) 2 x y.
+Proof.
+  intros phi x y.
+  unfold kernel_of, dot, components. cbn [Jacobian.jacobian_kernel].
   ring.
 Qed.
 

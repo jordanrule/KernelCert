@@ -12,11 +12,7 @@ QUANTUMFILES := \
 	theories/Quantum/JacobianKernel.v \
 	theories/Quantum/Circuit.v
 
-RIEMANNFILES := \
-	theories/Riemann/Zeta.v \
-	theories/Riemann/Theta.v
-
-.PHONY: all kernel ntk quantum riemann collatz rh-pdf clean
+.PHONY: all kernel ntk quantum clean
 
 ntk: kernel
 	@for file in $(NTKFILES); do \
@@ -26,6 +22,7 @@ ntk: kernel
 
 kernel:
 	coqc $(COQFLAGS) theories/Kernel/Core.v
+	coqc $(COQFLAGS) theories/Kernel/Jacobian.v
 
 quantum: kernel
 	@for file in $(QUANTUMFILES); do \
@@ -33,21 +30,7 @@ quantum: kernel
 		coqc $(COQFLAGS) $$file || exit $$?; \
 	done
 
-riemann: kernel
-	@for file in $(RIEMANNFILES); do \
-		echo "coqc $(COQFLAGS) $$file"; \
-		coqc $(COQFLAGS) $$file || exit $$?; \
-	done
-
-collatz: kernel
-	coqc $(COQFLAGS) theories/Collatz/Harmonic.v
-
-all: ntk quantum riemann collatz
-
-rh-pdf:
-	@command -v pdflatex >/dev/null 2>&1 || { echo "pdflatex not found; install a TeX distribution first."; exit 1; }
-	@echo "pdflatex -interaction=nonstopmode -halt-on-error riemann_hypothesis.tex"
-	@pdflatex -interaction=nonstopmode -halt-on-error riemann_hypothesis.tex
+all: ntk quantum
 
 clean:
 	@find theories -type f \( -name '*.vo' -o -name '*.glob' -o -name '*.aux' -o -name '*.vos' -o -name '*.vok' \) -delete

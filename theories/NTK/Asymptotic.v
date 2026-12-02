@@ -1,6 +1,6 @@
-From Stdlib Require Import Reals Psatz Arith.
+From Stdlib Require Import Reals Psatz Arith FunctionalExtensionality.
 
-From KernelCert.Kernel Require Import Core.
+From KernelCert.Kernel Require Import Core Jacobian.
 From KernelCert.NTK Require Import Core.
 
 Local Open Scope R_scope.
@@ -59,6 +59,28 @@ Proof.
   exact Heps.
 Qed.
 
+(** More generally, if the Jacobian features converge componentwise as the
+    width grows, the NTKs converge to the NTK of the limiting features. *)
+Theorem ntk_infinite_width_convergence_from_feature_convergence :
+  forall phiN phi_inf,
+    (forall x, Un_cv (fun n => fst (phiN n x)) (fst (phi_inf x))) ->
+    (forall x, Un_cv (fun n => snd (phiN n x)) (snd (phi_inf x))) ->
+    InfiniteLimit.kernel_converges (width_kernel phiN) (kernel_of phi_inf).
+Proof.
+  intros phiN phi_inf H1 H2 x y.
+  assert (Hgen : InfiniteLimit.kernel_converges
+    (fun n => Jacobian.jacobian_kernel (components (phiN n)) 2)
+    (Jacobian.jacobian_kernel (components phi_inf) 2)).
+  { apply Jacobian.jacobian_kernel_converges.
+    intros k z. destruct k; [apply H1 | apply H2]. }
+  replace (fun n => width_kernel phiN n x y) with
+    (fun n => Jacobian.jacobian_kernel (components (phiN n)) 2 x y).
+  2: { apply functional_extensionality; intro n.
+       symmetry. apply kernel_of_is_jacobian_kernel. }
+  rewrite (kernel_of_is_jacobian_kernel phi_inf x y).
+  apply Hgen.
+Qed.
+
 (** Time-indexed NTK trajectory induced by a Jacobian feature map [J]. *)
 Definition ntk_trajectory (J : vec2 -> R -> vec2) (theta_t : nat -> vec2)
     (t : nat) (x y : R) : R :=
@@ -72,12 +94,11 @@ Theorem ntk_training_time_constancy_from_parameter_independent_jacobian :
       ntk_trajectory J theta_t t2 x y.
 Proof.
   intros J theta_t Hindep t1 t2 x y.
-  unfold ntk_trajectory.
-  assert (Hx : J (theta_t t1) x = J (theta_t t2) x).
-  { apply Hindep. }
-  assert (Hy : J (theta_t t1) y = J (theta_t t2) y).
-  { apply Hindep. }
-  rewrite Hx, Hy.
-  reflexivity.
+  assert (Hk : forall t, ntk_trajectory J theta_t t x y =
+    Jacobian.tangent_kernel (fun th => components (J th)) 2 (theta_t t) x y).
+  { intro t. unfold ntk_trajectory, Jacobian.tangent_kernel.
+    rewrite <- kernel_of_is_jacobian_kernel. reflexivity. }
+  rewrite !Hk.
+  apply Jacobian.tangent_kernel_constant_along_training.
+  intros th1 th2 k z. unfold components. rewrite (Hindep th1 th2 z). reflexivity.
 Qed.
-

@@ -17,6 +17,7 @@
 
 From Stdlib Require Import Reals Lra Psatz Lia List FunctionalExtensionality.
 Import ListNotations.
+From KernelCert.Kernel Require Import Core Jacobian.
 From KernelCert.Quantum Require Import JacobianKernel.
 
 Module QuantumCircuit.
@@ -198,8 +199,7 @@ Proof.
       exists (Par j G :: pre), G', post. simpl. rewrite E. reflexivity.
 Qed.
 
-Definition setp (theta : nat -> R) (k : nat) (t : R) : nat -> R :=
-  fun j => if Nat.eqb j k then t else theta j.
+Definition setp := Jacobian.setp.
 
 Lemma shift_is_setp :
   forall theta k delta,
@@ -207,7 +207,7 @@ Lemma shift_is_setp :
 Proof.
   intros theta k delta.
   apply functional_extensionality; intro j.
-  unfold QuantumJacobianKernel.shift, setp.
+  unfold QuantumJacobianKernel.shift, setp, Jacobian.setp.
   destruct (Nat.eqb j k) eqn:H; [apply Nat.eqb_eq in H; subst; reflexivity | reflexivity].
 Qed.
 
@@ -217,7 +217,7 @@ Lemma run_setp_irrel :
     forall v, run (setp theta k t) gs v = run theta gs v.
 Proof.
   intros gs theta k t Hn v.
-  apply run_irrel. intros j Hj. unfold setp.
+  apply run_irrel. intros j Hj. unfold setp, Jacobian.setp.
   destruct (Nat.eqb j k) eqn:H; [| reflexivity].
   apply Nat.eqb_eq in H. subst. contradiction.
 Qed.
@@ -258,7 +258,7 @@ Proof.
       rewrite (run_setp_irrel pre theta k t Hpre).
       cbn [run gate_apply].
       assert (Hkt : setp theta k t k = t)
-        by (unfold setp; rewrite Nat.eqb_refl; reflexivity).
+        by (unfold setp, Jacobian.setp; rewrite Nat.eqb_refl; reflexivity).
       rewrite Hkt. apply run_setp_irrel. exact Hpost. }
     exists ((ip n (run theta post a) (ob (observable X C) (run theta post a)) +
              ip n (run theta post (gen G a))
@@ -338,11 +338,16 @@ Qed.
 
 (** ** The kernel of a circuit is its Jacobian kernel *)
 
-Fixpoint jacobian_gram {X : Type} (D : nat -> X -> R) (P : nat) (x y : X) : R :=
-  match P with
-  | O => 0
-  | S k => jacobian_gram D k x y + D k x * D k y
-  end.
+(** The parameter-shift features are the exact parameter Jacobian of the
+    expectation value, in the sense of the shared [Jacobian.is_jacobian]. *)
+Theorem circuit_shift_is_jacobian :
+  forall (X : Type) (C : Circuit X),
+    Jacobian.is_jacobian (circuit_exp C)
+      (fun theta k x =>
+        QuantumJacobianKernel.param_shift_jacobian (circuit_exp C) theta k x).
+Proof.
+  intros X C theta k x. apply circuit_parameter_shift_exact.
+Qed.
 
 (** For every circuit, the parameter-shift kernel is the inner product of the
     true parameter gradients of the circuit's expectation value. *)
@@ -354,15 +359,14 @@ Theorem circuit_qntk_is_jacobian_kernel :
           (D k x)) /\
       (forall x y,
         QuantumJacobianKernel.qntk (circuit_exp C) theta P x y =
-        jacobian_gram D P x y).
+        Jacobian.jacobian_kernel D P x y).
 Proof.
   intros X C theta P.
   exists (fun k x =>
     QuantumJacobianKernel.param_shift_jacobian (circuit_exp C) theta k x).
   split.
   - intros k x. apply circuit_parameter_shift_exact.
-  - intros x y. induction P as [| k IH]; simpl; [reflexivity |].
-    rewrite IH. reflexivity.
+  - intros x y. reflexivity.
 Qed.
 
 End Model.

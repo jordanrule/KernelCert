@@ -18,7 +18,7 @@
     bridge theorems at the end of this file. *)
 
 From Stdlib Require Import Reals Arith Lra Psatz Lia Ring FunctionalExtensionality.
-From KernelCert.Kernel Require Import Core.
+From KernelCert.Kernel Require Import Core Jacobian.
 From KernelCert.Quantum Require Import Superposition.
 
 Module QuantumJacobianKernel.
@@ -141,7 +141,7 @@ Qed.
 
 (** ** Abstract parametrized circuits and the parameter-shift Jacobian *)
 
-Definition params := nat -> R.
+Definition params := Jacobian.params.
 
 Definition shift (theta : params) (k : nat) (delta : R) : params :=
   fun j => if Nat.eqb j k then theta j + delta else theta j.
@@ -151,44 +151,30 @@ Definition param_shift_jacobian {X : Type}
     (f : params -> X -> R) (theta : params) (k : nat) (x : X) : R :=
   (f (shift theta k (PI / 2)) x - f (shift theta k (- (PI / 2))) x) / 2.
 
-Fixpoint qntk {X : Type} (f : params -> X -> R) (theta : params)
+(** The quantum NTK is the shared Jacobian kernel of the shift features. *)
+Definition qntk {X : Type} (f : params -> X -> R) (theta : params)
     (nparams : nat) (x y : X) : R :=
-  match nparams with
-  | O => 0
-  | S k =>
-      qntk f theta k x y +
-      param_shift_jacobian f theta k x * param_shift_jacobian f theta k y
-  end.
+  Jacobian.jacobian_kernel (param_shift_jacobian f theta) nparams x y.
 
 Theorem qntk_symmetric :
   forall (X : Type) (f : params -> X -> R) theta nparams x y,
     qntk f theta nparams x y = qntk f theta nparams y x.
 Proof.
-  intros X f theta nparams x y.
-  induction nparams as [| k IH]; simpl; [reflexivity |].
-  rewrite IH. ring.
+  intros. apply Jacobian.jacobian_kernel_symmetric.
 Qed.
 
 Theorem qntk_psd :
   forall (X : Type) (f : params -> X -> R) theta nparams,
-    psd (qntk f theta nparams).
+    GramKernel.psd (qntk f theta nparams).
 Proof.
-  intros X f theta nparams.
-  induction nparams as [| k IH].
-  - apply psd_zero.
-  - change (psd (fun m n =>
-      qntk f theta k m n +
-      rank_one (param_shift_jacobian f theta k) m n)).
-    apply psd_add; [exact IH | apply psd_rank_one].
+  intros. apply Jacobian.jacobian_kernel_psd.
 Qed.
 
 Theorem qntk_diagonal_nonnegative :
   forall (X : Type) (f : params -> X -> R) theta nparams x,
     0 <= qntk f theta nparams x x.
 Proof.
-  intros X f theta nparams x.
-  induction nparams as [| k IH]; simpl; [lra |].
-  nra.
+  intros. apply Jacobian.jacobian_kernel_diagonal_nonnegative.
 Qed.
 
 (** ** Noise: attenuating the expectation value *)
@@ -210,8 +196,13 @@ Theorem noisy_qntk_scaling :
     (1 - eps) * (1 - eps) * qntk f theta nparams x y.
 Proof.
   intros X eps f theta nparams x y.
-  induction nparams as [| k IH]; simpl; [ring |].
-  rewrite IH, !noisy_jacobian. ring.
+  unfold qntk.
+  assert (H : param_shift_jacobian (noisy eps f) theta =
+              fun k z => (1 - eps) * param_shift_jacobian f theta k z).
+  { apply functional_extensionality; intro k.
+    apply functional_extensionality; intro z.
+    apply noisy_jacobian. }
+  rewrite H. apply Jacobian.jacobian_kernel_scale.
 Qed.
 
 (** Jacobian-level noise is no larger than the scalar fault-tolerance
@@ -373,7 +364,8 @@ Theorem product_circuit_qntk_closed_form :
     qntk (product_circuit n) theta nparams x y = sin_gram theta nparams x y.
 Proof.
   intros n theta nparams x y.
-  induction nparams as [| k IH]; intro Hle; simpl; [reflexivity |].
+  induction nparams as [| k IH]; intro Hle; [reflexivity |].
+  unfold qntk in *. cbn [Jacobian.jacobian_kernel sin_gram].
   rewrite IH by lia.
   rewrite !product_circuit_jacobian.
   replace (Nat.ltb k n) with true by (symmetry; apply Nat.ltb_lt; lia).

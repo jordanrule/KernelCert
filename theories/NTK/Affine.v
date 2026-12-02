@@ -1,6 +1,7 @@
-From Stdlib Require Import Reals List Psatz Ring.
+From Stdlib Require Import Reals List Psatz Ring Lia.
 Import ListNotations.
 
+From KernelCert.Kernel Require Import Core.
 From KernelCert.NTK Require Import Core Asymptotic.
 
 Local Open Scope R_scope.
@@ -134,6 +135,52 @@ Proof.
   reflexivity.
 Qed.
 
+(** A width-dependent family whose bias feature is [1 + 1/(n+1)] converges to
+    the affine Jacobian feature without ever being equal to it. *)
+Definition affine_perturbed_features (n : nat) (x : R) : vec2 :=
+  (x, 1 + / INR (S n)).
 
+Theorem affine_perturbed_kernel_closed_form :
+  forall n x y,
+    width_kernel affine_perturbed_features n x y =
+    x * y + (1 + / INR (S n)) ^ 2.
+Proof.
+  intros n x y.
+  unfold width_kernel, kernel_of, dot, affine_perturbed_features. simpl. ring.
+Qed.
 
+Lemma inv_succ_converges_to_zero :
+  Un_cv (fun n => / INR (S n)) 0.
+Proof.
+  intros eps Heps.
+  destruct (INR_unbounded (/ eps)) as [N HN].
+  exists N. intros n Hn.
+  unfold R_dist. rewrite Rminus_0_r.
+  assert (Hpos : 0 < / INR (S n)).
+  { apply Rinv_0_lt_compat. apply lt_0_INR. lia. }
+  rewrite Rabs_pos_eq by lra.
+  assert (Hle : INR N <= INR n) by (apply le_INR; exact Hn).
+  assert (Hlt : / eps < INR (S n)) by (rewrite S_INR; lra).
+  assert (Hinv : 0 < / eps) by (apply Rinv_0_lt_compat; exact Heps).
+  pose proof (Rinv_lt_contravar (/ eps) (INR (S n))
+    (Rmult_lt_0_compat _ _ Hinv (Rlt_trans _ _ _ Hinv Hlt)) Hlt) as H.
+  rewrite Rinv_inv in H. exact H.
+Qed.
 
+Theorem affine_perturbed_ntk_infinite_width_convergence :
+  InfiniteLimit.kernel_converges
+    (width_kernel affine_perturbed_features) (kernel_of affine_jacobian_feature).
+Proof.
+  apply ntk_infinite_width_convergence_from_feature_convergence.
+  - intro x. unfold affine_perturbed_features. cbn [fst snd].
+    intros eps Heps. exists 0%nat. intros n _.
+    unfold R_dist. rewrite Rminus_diag_eq by reflexivity.
+    rewrite Rabs_R0. exact Heps.
+  - intro x. unfold affine_perturbed_features, affine_jacobian_feature. cbn [fst snd].
+    intros eps Heps.
+    destruct (inv_succ_converges_to_zero eps Heps) as [N HN].
+    exists N. intros n Hn.
+    specialize (HN n Hn). unfold R_dist in *.
+    replace (1 + / INR (S n) - 1) with (/ INR (S n) - 0) by ring.
+    exact HN.
+Qed.
