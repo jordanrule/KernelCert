@@ -12,7 +12,8 @@ QUANTUMFILES := \
 	theories/Quantum/KernelProof.v
 
 RIEMANNFILES := \
-	theories/Riemann/Zeta.v
+	theories/Riemann/Zeta.v \
+	theories/Riemann/Theta.v
 
 .PHONY: all ntk quantum riemann rh-pdf clean
 

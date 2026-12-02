@@ -2,13 +2,13 @@
 
 Mission: to enable scientific progress without breaking cryptosystems, by formalizing kernel structure and asymptotic behavior in Coq.
 
-`KernelCert` is a small Coq project built around three kernel-oriented proof tracks: a classical NTK, a quantum neural tangent kernel surrogate, and a zeta-kernel scaffold connected to the Riemann program. The basic idea is simple: show that important kernel facts can be checked formally, while also recording one asymptotic theme in each track. Those themes are infinite-width convergence, large-system scaling, and harmonic decay. The repository is intentionally small, but the structure leaves room for more kernel families in the future.
+`KernelCert` is a small Coq project built around three kernel-oriented proof tracks: a classical NTK, a quantum neural tangent kernel surrogate, and a harmonic/Dirichlet/theta-kernel development. The basic idea is simple: show that important kernel facts can be checked formally, while also recording one asymptotic theme in each track. Those themes are infinite-width convergence, large-system scaling, and harmonic decay. The repository is intentionally small, but the structure leaves room for more kernel families in the future.
 
 At a glance:
 
 - **NTK**: a simple finite-feature kernel with an infinite-width convergence theorem and a training-time constancy theorem.
 - **Quantum**: a QNTK-style model that remains scalable and fault-tolerant as the system grows.
-- **Riemann/Zeta Kernel**: a harmonic kernel scaffold with symmetry, positive semidefiniteness, and zeta-style features that shrink as the index grows.
+- **Harmonic / Dirichlet / Theta Kernel**: harmonic features, finite Dirichlet sums, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
 
 ## Neural Tangent Kernel (NTK)
 
@@ -148,39 +148,73 @@ make clean
 
 This project remains a pedagogical artifact focused on foundational principles, compiler-style formalization, and basic quantum-kernel reasoning rather than a complete production-grade quantum machine learning stack.
 
-## Riemann Hypothesis / Zeta Kernel
+## Riemann Harmonic Kernels
 
-This section replaces the earlier gap-based scaffold with a zeta-kernel scaffold. It does **not** claim an unconditional proof of RH. Instead, it formalizes a symmetric, positive semidefinite kernel built from the harmonic feature map `1/(n+1)`. The aim is modest but honest: add a countable kernel family with explicit decay and a finite quadratic form that Coq can check.
+The analytic zeta function begins with the Dirichlet series
+\(\zeta(s)=\sum_{r\ge1}r^{-s}\) for \(\operatorname{Re}(s)>1\). This Coq
+development does not formalize the complex function or its zeros. It
+formalizes finite real-valued kernels that illustrate how kernel positivity
+can be built and verified step by step.
 
 ### What is formalized here?
 
-1. The zeta feature map is positive and gets smaller as the index grows.
-2. The induced zeta kernel is symmetric.
-3. Finite Gram quadratic forms for the zeta kernel are nonnegative.
-4. The construction is a scaffold for future RH work, not an unconditional proof.
+1. **Harmonic feature kernel:** the feature \(h(n)=1/(n+1)\) induces
+   \(K(m,n)=h(m)h(n)\). Coq proves the feature is positive and non-increasing,
+   and that the kernel is symmetric with nonnegative finite quadratic forms.
+2. **Finite zeta Dirichlet kernel:** for a natural-number cutoff \(N\),
+   \[
+   Z_N(m,n)=\sum_{r=1}^{N}r^{-(m+n)}.
+   \]
+   When \(m+n>1\), these partial sums converge to \(\zeta(m+n)\); this
+   development proves facts about each finite sum, not that limit. The kernel
+   is defined inductively from the empty sum, adding one feature outer
+   product at each step. Its finite Gram form is a sum of squares,
+   \[
+   \sum_{i,j}c_i c_j Z_N(n_i,n_j)
+   =\sum_{r=1}^{N}\left(\sum_i c_i r^{-n_i}\right)^2\ge0,
+   \]
+   so Coq proves its symmetry and positive semidefiniteness.
+3. **Finite theta-weighted kernel:**
+   `theories/Riemann/Theta.v` defines
+   \[
+   T_{N,t}(m,n)=\sum_{r=1}^{N}e^{-t r^2}r^{-(m+n)}.
+   \]
+   Its inductive definition adds one Gaussian-weighted feature outer product
+   at each step. Since each weight \(e^{-t r^2}\) is positive, its finite
+   Gram form is also a sum of nonnegative weighted squares. Coq proves
+   symmetry and positive semidefiniteness for every finite cutoff and real
+   \(t\); at \(t=0\), it proves \(T_{N,0}=Z_N\).
 
-### Why does this matter?
-
-A fully formal proof of the Riemann Hypothesis would sharpen a number of estimates in analytic number theory. In practical terms, that could strengthen the scientific foundations of work that uses prime-distribution heuristics, zero-free-region assumptions, or number-theoretic cost models. It would not by itself imply an immediate break of modern public-key cryptography. The more realistic effect is better understanding of where some security assumptions are strong, where they are fragile, and where existing cryptosystems are unaffected.
+The community project
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+formalizes work originally published by Levent Alpöge. Its full proof uses
+arithmetic theta kernels on definite spaces within a much larger argument
+that establishes prime-sum bounds and derives the zero-location result. The
+Coq development formalizes a simplified kernel-level pattern used in that
+broader area: build a theta-weighted kernel inductively from features, then
+prove its finite Gram form is nonnegative. These are not the Lean project's
+arithmetic theta kernels and are not used by its proof; they provide a small,
+machine-checked illustration of one underlying kernel construction.
 
 ### File layout
 
 - `theories/Riemann/Zeta.v`:
-  the Zeta Kernel development, including:
-  - the harmonic feature map `zeta_feature`,
-  - symmetry of `zeta_kernel`,
-  - positive semidefiniteness of the finite quadratic form,
-  - decay of the feature map for large indices.
+  harmonic feature kernel and finite zeta Dirichlet kernel, including their
+  symmetry and positive-semidefinite results.
+- `theories/Riemann/Theta.v`:
+  finite theta-weighted Dirichlet kernel, with symmetry and
+  positive-semidefinite results and the zero-parameter identity with
+  `zeta_dirichlet_kernel`.
 
 ### Build
 
-If Coq is installed, build the Zeta Kernel target with:
+If Coq is installed, build the Riemann kernel target from this directory with:
 
 ```sh
 make riemann
 ```
 
-To build all Coq targets currently wired in the Makefile:
+To build all Coq targets:
 
 ```sh
 make all
