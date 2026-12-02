@@ -9,7 +9,8 @@ NTKFILES := \
 QUANTUMFILES := \
 	theories/Quantum/Entanglement.v \
 	theories/Quantum/Superposition.v \
-	theories/Quantum/KernelProof.v
+	theories/Quantum/KernelProof.v \
+	theories/Quantum/JacobianKernel.v
 
 RIEMANNFILES := \
 	theories/Riemann/Zeta.v \
@@ -17,7 +18,7 @@ RIEMANNFILES := \
 
 .PHONY: all kernel ntk quantum riemann collatz rh-pdf clean
 
-ntk:
+ntk: kernel
 	@for file in $(NTKFILES); do \
 		echo "coqc $(COQFLAGS) $$file"; \
 		coqc $(COQFLAGS) $$file || exit $$?; \
@@ -26,7 +27,7 @@ ntk:
 kernel:
 	coqc $(COQFLAGS) theories/Kernel/Core.v
 
-quantum:
+quantum: kernel
 	@for file in $(QUANTUMFILES); do \
 		echo "coqc $(COQFLAGS) $$file"; \
 		coqc $(COQFLAGS) $$file || exit $$?; \

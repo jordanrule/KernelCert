@@ -1,18 +1,42 @@
 # KernelCert
 
-`KernelCert` is a small Coq project built around four kernel-oriented proof tracks: a classical NTK, a quantum neural tangent kernel surrogate, Riemann harmonic kernels, and a Collatz harmonic trajectory kernel. The basic idea is simple: show that important kernel facts can be checked formally, from infinite-width convergence and large-system scaling to harmonic features and cycle characterization.
+`KernelCert` is a small Coq project built around four kernel-oriented proof tracks: a classical NTK, a quantum-circuit neural tangent kernel, Riemann harmonic kernels, and a Collatz harmonic trajectory kernel. The basic idea is simple: show that important kernel facts can be checked formally, from infinite-width convergence and large-system scaling to harmonic features and cycle characterization.
 
 At a glance:
 
 - **NTK**: a simple finite-feature kernel with an infinite-width convergence theorem and a training-time constancy theorem.
-- **Quantum NTK**: a Quantum NTK-style model that remains scalable and fault-tolerant as the system grows.
+- **Quantum NTK**: a quantum-circuit Jacobian kernel built from parameter-shift gradients (symmetric, positive semidefinite, noise scaling, linear qubit scaling), alongside the earlier scalar noise/scaling surrogates, which it is bridged to.
 - **Riemann Harmonic**: harmonic features, finite Dirichlet sums, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
 - **Collatz Harmonic**: reciprocal features along Collatz trajectories, a positive-semidefinite kernel, and an exact kernel-distance characterization of nontrivial cycles.
 
-The Riemann and Collatz tracks share `theories/Kernel/Core.v`, which defines
-finite feature kernels and Gram forms, proves rank-one positivity, and
-provides addition and scaling identities. Their use-case definitions remain
-separate; Collatz has no dependency on the Riemann development.
+### The shared Gram-form pattern
+
+Every track proves the same fact: a kernel built from features is symmetric and
+its finite Gram quadratic form $\sum_{i,j}c_ic_jK(x_i,x_j)$ is nonnegative.
+The mathematical use is always one of three steps, and all tracks share
+`theories/Kernel/Core.v` for them:
+
+1. **Rank-one positivity.** For a scalar feature $\phi$ and
+   $K(x,y)=\phi(x)\phi(y)$, the form equals $\bigl(\sum_i c_i\phi(x_i)\bigr)^2\ge0$.
+2. **Closure.** Sums and nonnegative scalings of positive-semidefinite
+   kernels stay positive semidefinite (`psd_add`, `psd_scale`, `psd_zero`).
+3. **Decomposition.** A track's kernel is written as a finite sum of rank-one
+   kernels, so positivity follows from steps 1 and 2.
+
+| Track | Kernel as a sum of rank-one kernels | Index type |
+| --- | --- | --- |
+| NTK | $K(x,y)=\sum_{k=1}^{2}J_k(x)J_k(y)$, Jacobian components | $\mathbb R$ |
+| Quantum Jacobian | $\sum_{k<P}J_k(x)J_k(y)$, parameter-shift Jacobian components | any type |
+| Riemann | $\sum_{r\le N}w_r\,r^{-m}r^{-n}$ | $\mathbb N$ |
+| Collatz | $\sum_{j<N}h_j(m)h_j(n)$ | $\mathbb N$ |
+
+`Kernel/Core.v` has two layers: `FiniteKernel` (natural-number indices, used
+by Riemann and Collatz) and `GramKernel` (any index type, used by NTK and the
+quantum Jacobian kernel). A bridge theorem
+(`gram_quadratic_matches_finite_kernel`) shows they agree on `nat`. The NTK
+bridges are `kernel_of_as_rank_one_sum`, `kernel_of_gram_psd`, and
+`kernel_quadratic_is_gram_quadratic`. The tracks' use-case definitions stay
+separate; none depends on another track.
 
 ## Neural Tangent Kernel (NTK)
 
@@ -84,7 +108,8 @@ In practice, empirical NTKs are often computed by contracting Jacobians. This re
   - symmetry of `kernel_of`,
   - an explicit Jacobian-feature contraction theorem,
   - a Gram/quadratic-form identity,
-  - nonnegativity of the induced quadratic form.
+  - nonnegativity of the induced quadratic form,
+  - a bridge to the shared `GramKernel` layer (the NTK is a sum of two rank-one kernels, so `GramKernel.psd` holds).
 - `theories/NTK/Asymptotic.v`:
   asymptotic NTK statements, including:
   - an infinite-width convergence theorem from eventual feature stability,
@@ -124,10 +149,22 @@ make clean
 
 This section introduces a compact, assumption-explicit formalization of quantum neural tangent kernel concepts. The structure now mirrors common QNTK literature flow: state primitives (superposition/entanglement), then derived kernel properties (noise robustness and scaling). The large-system scaling lemmas play the same asymptotic role that infinite-width limits play in the classical NTK track.
 
-The NTK section constructs a kernel from model derivatives. Here, the Coq
-model starts with a nonnegative scalar kernel estimate and studies how noise,
-system size, and assumed quantum gains change it; it does not derive a
-quantum-circuit Jacobian kernel.
+The NTK section constructs a kernel from model derivatives. The quantum
+track now does the same: `theories/Quantum/JacobianKernel.v` defines a
+quantum-circuit Jacobian kernel from parameter-shift gradients, and bridges it
+to the earlier scalar surrogates, which are kept unchanged.
+
+### Current state
+
+- **Done:** the quantum-circuit Jacobian kernel is defined and proved
+  symmetric and positive semidefinite for any parametrized expectation
+  function; noise scaling and linear qubit scaling are derived from it.
+- **Concrete circuit:** a real-amplitude RY qubit model, with Coq-checked
+  closed forms and an agreement between the shift rule and the derivative.
+- **Still assumed:** the abstract kernel takes the expectation function `f`
+  as given. Complex amplitudes, general gates/observables, entangling circuits,
+  and a proof that the parameter-shift rule is exact for every gate are not
+  formalized. The surrogate lemmas in `KernelProof.v` remain assumption-driven.
 
 ### What is formalized here?
 
@@ -162,8 +199,41 @@ The base contribution and both gains are assumed nonnegative, with
 $0\le\varepsilon\le1$; the theorem verifies that combining them preserves
 nonnegativity, rather than proving a quantum advantage.
 
+**Quantum-circuit Jacobian kernel.** For a circuit expectation $f(\theta,x)$,
+the parameter-shift Jacobian feature and kernel are
+
+```math
+J_k(x)=\tfrac12\bigl(f(\theta+\tfrac\pi2e_k,x)-f(\theta-\tfrac\pi2e_k,x)\bigr),
+\qquad
+\mathrm{QNTK}(x,y)=\sum_{k<P}J_k(x)J_k(y).
+```
+
+Coq proves, for any `f`, that this kernel is symmetric, positive semidefinite
+(via the shared `GramKernel` closure rules), and nonnegative on the diagonal.
+Attenuating the expectation by $(1-\varepsilon)$ scales the kernel by exactly
+$(1-\varepsilon)^2$, and on the diagonal it stays below the scalar
+`fault_tolerant_qntk_estimate`.
+
+**Concrete RY circuit.** On real-amplitude qubits, encode $x$ with $R_Y(x)$,
+apply $R_Y(\theta)$, and measure $Z$: Coq proves
+$f(\theta,x)=\cos(\theta+x)$, that RY acts linearly on the existing
+`superposition`, and that the shift value equals the derivative
+$-\sin(\theta+x)$. For the $n$-qubit product circuit measuring the sum of
+$Z$ observables,
+
+```math
+J_k(x)=-\sin(\theta_k+x),\qquad
+\mathrm{QNTK}(x,y)=\sum_{k<n}\sin(\theta_k+x)\sin(\theta_k+y),
+```
+
+and with equal angles this is exactly `scalable_qntk_estimate n q` with
+$q=\sin(\theta_0+x)\sin(\theta_0+y)$, so the old linear-scaling surrogate is
+now derived rather than assumed for this circuit.
+
 ### File layout
 
+- `theories/Quantum/JacobianKernel.v`:
+  parameter-shift Jacobian kernel, its Gram properties, noise scaling, the RY/product-circuit instance, and bridges to `KernelProof.v`.
 - `theories/Quantum/KernelProof.v`:
   assumption-explicit QNTK proof layer with:
   - multiplicative noise attenuation model,
@@ -177,7 +247,7 @@ nonnegativity, rather than proving a quantum advantage.
 
 ### Build
 
-If Coq is installed, build the project from this directory with:
+If Coq is installed, build the project (including the shared `Kernel/Core.v`) from this directory with:
 
 ```sh
 make quantum

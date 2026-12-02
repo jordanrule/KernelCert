@@ -1,5 +1,7 @@
-From Stdlib Require Import Reals List Psatz Ring.
+From Stdlib Require Import Reals List Psatz Ring FunctionalExtensionality.
 Import ListNotations.
+
+From KernelCert.Kernel Require Import Core.
 
 Local Open Scope R_scope.
 
@@ -161,4 +163,69 @@ Proof.
   apply dot_self_nonnegative.
 Qed.
 
+(** Bridge to the shared Gram layer in [Kernel/Core.v]: the 2D dot-product
+    kernel is a sum of two rank-one feature kernels (one per Jacobian
+    component), so its PSD-ness also follows from the shared closure rules. *)
 
+Definition component1 (phi : R -> vec2) (x : R) : R := fst (phi x).
+Definition component2 (phi : R -> vec2) (x : R) : R := snd (phi x).
+
+Theorem kernel_of_as_rank_one_sum :
+  forall phi x y,
+    kernel_of phi x y =
+    GramKernel.rank_one (component1 phi) x y +
+    GramKernel.rank_one (component2 phi) x y.
+Proof.
+  intros phi x y.
+  unfold kernel_of, dot, GramKernel.rank_one, component1, component2.
+  ring.
+Qed.
+
+Theorem kernel_of_gram_psd :
+  forall phi, GramKernel.psd (kernel_of phi).
+Proof.
+  intros phi xs cs.
+  assert (H : GramKernel.gram_quadratic (kernel_of phi) xs cs =
+    GramKernel.gram_quadratic
+      (fun m n => GramKernel.rank_one (component1 phi) m n +
+                  GramKernel.rank_one (component2 phi) m n) xs cs).
+  { unfold GramKernel.gram_quadratic.
+    assert (Hk : kernel_of phi =
+      (fun m n => GramKernel.rank_one (component1 phi) m n +
+                  GramKernel.rank_one (component2 phi) m n)).
+    { apply functional_extensionality; intro m.
+      apply functional_extensionality; intro n.
+      apply kernel_of_as_rank_one_sum. }
+    rewrite Hk. reflexivity. }
+  rewrite H.
+  apply (GramKernel.psd_add R
+    (GramKernel.rank_one (component1 phi))
+    (GramKernel.rank_one (component2 phi))
+    (GramKernel.psd_rank_one R (component1 phi))
+    (GramKernel.psd_rank_one R (component2 phi))).
+Qed.
+
+Theorem kernel_quadratic_is_gram_quadratic :
+  forall phi xs cs,
+    kernel_quadratic phi xs cs =
+    GramKernel.gram_quadratic (kernel_of phi) xs cs.
+Proof.
+  intros phi xs cs.
+  unfold kernel_quadratic, GramKernel.gram_quadratic.
+  assert (Hrow : forall x ys ds,
+    kernel_row_sum phi x ys ds = GramKernel.gram_row (kernel_of phi) x ys ds).
+  { intros x ys.
+    induction ys as [| y ys IH]; intros ds.
+    - destruct ds; reflexivity.
+    - destruct ds as [| d ds]; [reflexivity |].
+      simpl. rewrite IH. reflexivity. }
+  assert (Hcross : forall ys ds xs cs,
+    kernel_cross_quadratic phi ys ds xs cs =
+    GramKernel.gram_cross (kernel_of phi) ys ds xs cs).
+  { intros ys ds xs'.
+    induction xs' as [| x xs' IH]; intros cs'.
+    - destruct cs'; reflexivity.
+    - destruct cs' as [| c cs']; [reflexivity |].
+      simpl. rewrite Hrow, IH. reflexivity. }
+  apply Hcross.
+Qed.
