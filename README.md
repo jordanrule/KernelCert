@@ -1,20 +1,88 @@
 # KernelCert
 
-`KernelCert` is a small Coq project built around four kernel-oriented proof tracks: a classical NTK, a quantum-circuit neural tangent kernel, Riemann harmonic kernels, and a Collatz harmonic trajectory kernel. The basic idea is simple: show that important kernel facts can be checked formally, from infinite-width convergence and large-system scaling to harmonic features and cycle characterization.
+`KernelCert` is a small [Coq](https://coq.inria.fr/) project that uses a proof assistant to check, line by line, some mathematical facts about *kernels*. It has four proof tracks: a classical neural tangent kernel, a quantum-circuit version of it, Riemann-style harmonic kernels, and a harmonic kernel along Collatz trajectories.
 
-At a glance:
+## Contents
+
+- [Background for non-specialists](#background-for-non-specialists)
+  - [What is a machine learning kernel?](#what-is-a-machine-learning-kernel)
+  - [What does the formalization give us confidence in?](#what-does-the-formalization-give-us-confidence-in)
+  - [Infinite limits: the common thread](#infinite-limits-the-common-thread)
+- [The four tracks at a glance](#the-four-tracks-at-a-glance)
+- [The shared Gram-form pattern](#the-shared-gram-form-pattern)
+- [Neural Tangent Kernel (NTK)](#neural-tangent-kernel-ntk)
+  - [What is formalized here?](#what-is-formalized-here)
+  - [Theory and practice](#theory-and-practice)
+    - [Theory](#theory)
+    - [Practice](#practice)
+  - [Infinite-width limit](#infinite-width-limit)
+  - [File layout](#file-layout)
+  - [Build](#build)
+- [Quantum Neural Tangent Kernel (QNTK)](#quantum-neural-tangent-kernel-qntk)
+  - [Current state](#current-state)
+  - [What is formalized here?](#what-is-formalized-here-1)
+  - [Infinite-width limit: many qubits](#infinite-width-limit-many-qubits)
+  - [File layout](#file-layout-1)
+  - [Build](#build-1)
+- [Riemann Harmonic Kernels](#riemann-harmonic-kernels)
+  - [What is formalized here?](#what-is-formalized-here-2)
+  - [Infinite-width limit: infinite cutoff](#infinite-width-limit-infinite-cutoff)
+  - [File layout](#file-layout-2)
+  - [Build](#build-2)
+- [Collatz Harmonic Kernels](#collatz-harmonic-kernels)
+  - [What is formalized here?](#what-is-formalized-here-3)
+  - [Infinite-width limit: infinite horizon](#infinite-width-limit-infinite-horizon)
+  - [File layout](#file-layout-3)
+  - [Build](#build-3)
+- [License](#license)
+
+## Background for non-specialists
+
+### What is a machine learning kernel?
+
+A *kernel* is a score `K(x, y)` that says how similar two things `x` and `y` are. A learning algorithm can use that score instead of looking at the raw data: if two inputs score as similar, the model treats them alike. Kernels are a classic tool for tasks such as classification and curve fitting.
+
+A kernel is only usable for learning if it behaves like a genuine similarity measure. Two basic properties are needed:
+
+- **Symmetry:** `K(x, y) = K(y, x)`, so similarity does not depend on the order.
+- **Positive semidefiniteness:** any weighted combination of scores is never negative. This is what guarantees that the associated learning problems are well-posed.
+
+The *neural tangent kernel* (NTK) connects kernels to neural networks. It measures two inputs as similar when changing the network's internal parameters moves their outputs in similar ways. Very wide networks (many neurons per layer) behave like a fixed kernel during training, so the kernel explains what the network learns. This project also covers a quantum-circuit analogue, and two kernels built from number-theoretic sequences (sums over the integers, and the Collatz `3n+1` trajectories).
+
+### What does the formalization give us confidence in?
+
+Coq checks every theorem here mechanically, so the results do not rest on a pen-and-paper argument or on testing a few examples. Specifically, it raises our confidence that:
+
+- each kernel really is a valid kernel (symmetric and positive semidefinite) for **every** finite input, not just the ones we tried;
+- the claimed formulas are exact (for example, the quantum parameter-shift rule, which hardware uses to measure gradients, is proved to be the true derivative);
+- the size-dependence statements hold (noise scaling, linear scaling with qubits, and the infinite limits below), with every assumption written out in the theorem statement.
+
+It does **not** show that these kernels make good learners, and it does not prove open conjectures. The Riemann and Collatz tracks are finite-kernel illustrations; they do not prove the Riemann hypothesis or the Collatz conjecture.
+
+### Infinite limits: the common thread
+
+Each track has a "size knob": make it larger and larger and ask whether the kernel settles down to a clean limiting kernel. For neural networks the knob is the layer width, and the limit is the famous infinite-width NTK. Every track now has a theorem of this kind, stated with the same definition (`InfiniteLimit.kernel_converges` in `theories/Kernel/Core.v`):
+
+| Track | Size knob going to infinity | What Coq proves in the limit |
+| --- | --- | --- |
+| NTK | network width | width-indexed kernels converge to a limiting kernel (`ntk_infinite_width_convergence_from_eventual_feature_stability`) |
+| Quantum NTK | number of qubits | the kernel per qubit converges (`uniform_product_qntk_large_system_limit`) |
+| Riemann | number of terms in the sum | the finite sums converge, with limit between 1 and 2 (`zeta_dirichlet_kernel_converges`) |
+| Collatz | number of trajectory steps | the kernel distance is nondecreasing, and its limit is zero exactly when a cycle returns (`infinite_horizon_distance_zero_iff`) |
+
+## The four tracks at a glance
 
 - **NTK**: a simple finite-feature kernel with an infinite-width convergence theorem and a training-time constancy theorem.
-- **Quantum NTK**: a quantum-circuit Jacobian kernel built from an explicit circuit model with an exactly proved parameter-shift rule (symmetric, positive semidefinite, noise scaling, linear qubit scaling), alongside the earlier scalar noise/scaling surrogates, which it is bridged to.
-- **Riemann Harmonic**: harmonic features, finite Dirichlet sums, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
-- **Collatz Harmonic**: reciprocal features along Collatz trajectories, a positive-semidefinite kernel, and an exact kernel-distance characterization of nontrivial cycles.
+- **Quantum NTK**: a quantum-circuit Jacobian kernel built from an explicit circuit model with an exactly proved parameter-shift rule (symmetric, positive semidefinite, noise scaling, linear qubit scaling, large-qubit limit), alongside the earlier scalar noise/scaling surrogates, which it is bridged to.
+- **Riemann Harmonic**: harmonic features, finite Dirichlet sums with an infinite-cutoff limit, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
+- **Collatz Harmonic**: reciprocal features along Collatz trajectories, a positive-semidefinite kernel, an exact kernel-distance characterization of nontrivial cycles, and its infinite-horizon form.
 
-### The shared Gram-form pattern
+## The shared Gram-form pattern
 
 Every track proves the same fact: a kernel built from features is symmetric and
 its finite Gram quadratic form $\sum_{i,j}c_ic_jK(x_i,x_j)$ is nonnegative.
 The mathematical use is always one of three steps, and all tracks share
-`theories/Kernel/Core.v` for them:
+`theories/Kernel/Core.v` for them (together with the shared `InfiniteLimit` definition above):
 
 1. **Rank-one positivity.** For a scalar feature $\phi$ and
    $K(x,y)=\phi(x)\phi(y)$, the form equals $\bigl(\sum_i c_i\phi(x_i)\bigr)^2\ge0$.
@@ -101,6 +169,14 @@ In practice, empirical NTKs are often computed by contracting Jacobians. This re
 - an exact closed-form kernel,
 - and a proof that every finite Gram quadratic form is nonnegative.
 
+### Infinite-width limit
+
+Here the size knob is the network width. A width-indexed family of Jacobian
+features induces a family of kernels; `ntk_infinite_width_convergence_from_eventual_feature_stability`
+proves they converge pointwise to the limiting kernel once the features stop
+changing with width. `width_limit_is_shared_kernel_limit` shows this is the
+shared `InfiniteLimit.kernel_converges` notion used by the other tracks.
+
 ### File layout
 
 - `theories/NTK/Core.v`:
@@ -147,7 +223,7 @@ make clean
 
 ## Quantum Neural Tangent Kernel (QNTK)
 
-This section introduces a compact, assumption-explicit formalization of quantum neural tangent kernel concepts. The structure now mirrors common QNTK literature flow: state primitives (superposition/entanglement), then derived kernel properties (noise robustness and scaling). The large-system scaling lemmas play the same asymptotic role that infinite-width limits play in the classical NTK track.
+This section introduces a compact, assumption-explicit formalization of quantum neural tangent kernel concepts. The structure now mirrors common QNTK literature flow: state primitives (superposition/entanglement), then derived kernel properties (noise robustness and scaling). The large-system scaling lemmas and the large-qubit limit below play the same asymptotic role that infinite-width limits play in the classical NTK track.
 
 The NTK section constructs a kernel from model derivatives. The quantum
 track now does the same: `theories/Quantum/JacobianKernel.v` defines a
@@ -261,6 +337,22 @@ With equal angles this is exactly `scalable_qntk_estimate n q` for
 $q=\sin(\theta_0+x)\sin(\theta_0+y)$, so the linear-scaling surrogate is
 derived rather than assumed for this circuit.
 
+### Infinite-width limit: many qubits
+
+Here the size knob is the number of qubits $n$ (the quantum counterpart of
+width). The raw kernel grows linearly in $n$, so the limit is taken for the
+kernel per qubit. For the uniform product circuit,
+`uniform_product_qntk_large_system_limit` proves
+
+```math
+\frac{\mathrm{QNTK}_n(x,y)}{n}\;\longrightarrow\;
+\sin(\theta_0+x)\sin(\theta_0+y)\qquad(n\to\infty),
+```
+
+in the shared `InfiniteLimit.kernel_converges` sense. This follows from the
+exact identity above, so the normalized kernel is already equal to its limit
+for every $n\ge1$.
+
 ### File layout
 
 - `theories/Quantum/Circuit.v`:
@@ -345,11 +437,21 @@ prove its finite Gram form is nonnegative. These are not the Lean project's
 arithmetic theta kernels and are not used by its proof; they provide a small,
 machine-checked illustration of one underlying kernel construction.
 
+### Infinite-width limit: infinite cutoff
+
+Here the size knob is the cutoff $N$, the number of terms (features) in the
+sum. For $m+n\ge2$, `zeta_dirichlet_kernel_converges` proves that
+$Z_N(m,n)$ is nondecreasing in $N$, bounded above by 2, and converges to a
+limit $\ell$ with $1\le\ell\le2$. Analytically this limit is
+$\zeta(m+n)$; that identification, and the case $m+n<2$ (where the series
+diverges), are not formalized.
+
 ### File layout
 
 - `theories/Riemann/Zeta.v`:
   harmonic feature kernel and finite zeta Dirichlet kernel, including their
-  symmetry and positive-semidefinite results.
+  symmetry and positive-semidefinite results and the infinite-cutoff
+  convergence theorem.
 - `theories/Riemann/Theta.v`:
   finite theta-weighted Dirichlet kernel, with symmetry and
   positive-semidefinite results and the zero-parameter identity with
@@ -434,12 +536,24 @@ method that rules cycles out: zero distance still requires an actual return.
 The positive horizon matters; an empty horizon gives zero distance for
 every pair of numbers.
 
+### Infinite-width limit: infinite horizon
+
+Here the size knob is the horizon $N$, the number of trajectory steps
+observed. `kernel_distance_monotone_in_horizon` proves $D_N(m,n)$ never
+decreases as $N$ grows. Its limit is zero exactly when the two starts are
+equal (`infinite_horizon_distance_zero_iff`); in particular,
+`nontrivial_cycle_iff_infinite_horizon_distance_zero` restates the cycle
+characterization as "the limiting distance between $n$ and $T^p(n)$ is
+zero". The kernel $C_N$ itself need not converge, because a trajectory that
+stays on a cycle keeps adding positive terms; the distance is the
+well-behaved quantity.
+
 ### File layout
 
 - `theories/Collatz/Harmonic.v`:
   the shortcut Collatz map, recursive trajectories and harmonic kernel,
   symmetry/positive-semidefinite proofs, the squared-distance identity,
-  and the nontrivial-cycle characterization.
+  the nontrivial-cycle characterization, and its infinite-horizon limit.
 
 The development reuses the finite Gram-form helpers in
 `theories/Kernel/Core.v`.

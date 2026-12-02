@@ -395,4 +395,25 @@ Proof.
   simpl sin_gram. rewrite IH, S_INR. ring.
 Qed.
 
+(** ** Large-system limit
+
+    Dividing by the number of qubits gives a normalized kernel; for the
+    uniform product circuit it is constant for [n >= 1], so it converges as
+    the system grows to the per-qubit kernel. *)
+Theorem uniform_product_qntk_large_system_limit :
+  forall theta0,
+    InfiniteLimit.kernel_converges
+      (fun n x y =>
+        qntk (product_circuit n) (fun _ => theta0) n x y / INR n)
+      (fun x y => sin (theta0 + x) * sin (theta0 + y)).
+Proof.
+  intros theta0.
+  apply InfiniteLimit.eventually_constant_converges.
+  intros x y. exists 1%nat. intros n Hn.
+  rewrite uniform_product_qntk_is_scalable_estimate.
+  unfold scalable_qntk_estimate.
+  assert (INR n <> 0) by (apply not_0_INR; lia).
+  field. assumption.
+Qed.
+
 End QuantumJacobianKernel.

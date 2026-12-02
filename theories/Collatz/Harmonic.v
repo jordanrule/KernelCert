@@ -161,6 +161,60 @@ Proof.
   intuition congruence.
 Qed.
 
+(** ** Infinite-horizon limit
+
+    Distances only grow with the horizon.  A start [n] and its [p]-th iterate
+    have limiting distance 0 exactly when [n] returns to itself. *)
+Theorem kernel_distance_monotone_in_horizon :
+  forall m n h1 h2,
+    (h1 <= h2)%nat -> kernel_distance h1 m n <= kernel_distance h2 m n.
+Proof.
+  intros m n h1 h2 Hle.
+  rewrite !kernel_distance_as_sum_squares.
+  induction Hle as [| h2 Hle IH]; [apply Rle_refl |].
+  simpl. pose proof (pow2_ge_0
+    (harmonic_feature h2 m - harmonic_feature h2 n)). lra.
+Qed.
+
+Theorem infinite_horizon_distance_zero_iff :
+  forall m n,
+    (forall eps, 0 < eps -> exists N, forall h, (N <= h)%nat ->
+      Rabs (kernel_distance h m n) < eps) <-> m = n.
+Proof.
+  intros m n. split.
+  - intros Hlim. destruct (Nat.eq_dec m n) as [| Hne]; [assumption | exfalso].
+    set (d := (harmonic_feature 0 m - harmonic_feature 0 n) ^ 2).
+    assert (Hd : 0 < d).
+    { destruct (Rle_lt_or_eq_dec 0 d (pow2_ge_0 _)) as [? | Hz];
+        [assumption |].
+      exfalso. apply Hne. apply initial_feature_injective.
+      unfold d in Hz. nra. }
+    destruct (Hlim d Hd) as [N HN].
+    pose proof (HN (S N) (Nat.le_succ_diag_r N)) as Hsmall.
+    pose proof (kernel_distance_as_sum_squares (S N) m n) as Hss.
+    pose proof (feature_distance_initial_bound (S N) m n (Nat.lt_0_succ N)) as Hb.
+    fold d in Hb.
+    rewrite Hss in Hsmall.
+    pose proof (Rle_abs (feature_distance (S N) m n)).
+    lra.
+  - intros -> eps Heps. exists 0%nat. intros h _.
+    unfold kernel_distance. replace (trajectory_kernel h n n +
+      trajectory_kernel h n n - 2 * trajectory_kernel h n n) with 0 by ring.
+    rewrite Rabs_R0. exact Heps.
+Qed.
+
+Theorem nontrivial_cycle_iff_infinite_horizon_distance_zero :
+  forall n period,
+    nontrivial_cycle n period <->
+    (3 <= n)%nat /\ (0 < period)%nat /\
+    forall eps, 0 < eps -> exists N, forall h, (N <= h)%nat ->
+      Rabs (kernel_distance h n (iterate period n)) < eps.
+Proof.
+  intros n period. unfold nontrivial_cycle.
+  rewrite infinite_horizon_distance_zero_iff.
+  intuition congruence.
+Qed.
+
 Example trivial_cycle : iterate 2 1 = 1%nat.
 Proof. reflexivity. Qed.
 

@@ -462,3 +462,27 @@ Proof.
 Qed.
 
 End GramKernel.
+
+(* Shared infinite-limit notion: a size-indexed family of kernels (width,
+   qubit count, cutoff or horizon) converges pointwise to a limiting kernel. *)
+Module InfiniteLimit.
+
+Definition kernel_converges {A : Type}
+    (Kn : nat -> A -> A -> R) (K : A -> A -> R) : Prop :=
+  forall x y eps,
+    0 < eps ->
+    exists N, forall n, (N <= n)%nat -> Rabs (Kn n x y - K x y) < eps.
+
+Theorem eventually_constant_converges :
+  forall {A : Type} (Kn : nat -> A -> A -> R) (K : A -> A -> R),
+    (forall x y, exists N, forall n, (N <= n)%nat -> Kn n x y = K x y) ->
+    kernel_converges Kn K.
+Proof.
+  intros A Kn K H x y eps Heps.
+  destruct (H x y) as [N HN].
+  exists N. intros n Hn.
+  rewrite (HN n Hn), Rminus_diag_eq, Rabs_R0 by reflexivity.
+  exact Heps.
+Qed.
+
+End InfiniteLimit.

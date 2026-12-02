@@ -1,5 +1,6 @@
 From Stdlib Require Import Reals Psatz Arith.
 
+From KernelCert.Kernel Require Import Core.
 From KernelCert.NTK Require Import Core.
 
 Local Open Scope R_scope.
@@ -18,6 +19,16 @@ Definition pointwise_limit_of_width_kernels
       forall n,
         (N <= n)%nat ->
         Rabs (width_kernel phiN n x y - kernel_of phi_inf x y) < eps.
+
+(** The width limit is an instance of the shared [InfiniteLimit] notion. *)
+Theorem width_limit_is_shared_kernel_limit :
+  forall phiN phi_inf,
+    pointwise_limit_of_width_kernels phiN phi_inf <->
+    InfiniteLimit.kernel_converges (width_kernel phiN) (kernel_of phi_inf).
+Proof.
+  intros phiN phi_inf. unfold pointwise_limit_of_width_kernels,
+    InfiniteLimit.kernel_converges. tauto.
+Qed.
 
 Theorem ntk_infinite_width_convergence_from_eventual_feature_stability :
   forall phiN phi_inf,
