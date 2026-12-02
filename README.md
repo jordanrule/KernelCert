@@ -5,7 +5,7 @@
 At a glance:
 
 - **NTK**: a simple finite-feature kernel with an infinite-width convergence theorem and a training-time constancy theorem.
-- **Quantum NTK**: a quantum-circuit Jacobian kernel built from parameter-shift gradients (symmetric, positive semidefinite, noise scaling, linear qubit scaling), alongside the earlier scalar noise/scaling surrogates, which it is bridged to.
+- **Quantum NTK**: a quantum-circuit Jacobian kernel built from an explicit circuit model with an exactly proved parameter-shift rule (symmetric, positive semidefinite, noise scaling, linear qubit scaling), alongside the earlier scalar noise/scaling surrogates, which it is bridged to.
 - **Riemann Harmonic**: harmonic features, finite Dirichlet sums, and a Gaussian-weighted finite theta kernel with symmetry and nonnegative finite quadratic forms.
 - **Collatz Harmonic**: reciprocal features along Collatz trajectories, a positive-semidefinite kernel, and an exact kernel-distance characterization of nontrivial cycles.
 
@@ -26,9 +26,9 @@ The mathematical use is always one of three steps, and all tracks share
 | Track | Kernel as a sum of rank-one kernels | Index type |
 | --- | --- | --- |
 | NTK | $K(x,y)=\sum_{k=1}^{2}J_k(x)J_k(y)$, Jacobian components | $\mathbb R$ |
-| Quantum Jacobian | $\sum_{k<P}J_k(x)J_k(y)$, parameter-shift Jacobian components | any type |
+| Quantum Jacobian | $\sum_{k=0}^{P-1}J_k(x)J_k(y)$, parameter-shift Jacobian components | any type |
 | Riemann | $\sum_{r\le N}w_r\,r^{-m}r^{-n}$ | $\mathbb N$ |
-| Collatz | $\sum_{j<N}h_j(m)h_j(n)$ | $\mathbb N$ |
+| Collatz | $\sum_{j=0}^{N-1}h_j(m)h_j(n)$ | $\mathbb N$ |
 
 `Kernel/Core.v` has two layers: `FiniteKernel` (natural-number indices, used
 by Riemann and Collatz) and `GramKernel` (any index type, used by NTK and the
@@ -152,19 +152,30 @@ This section introduces a compact, assumption-explicit formalization of quantum 
 The NTK section constructs a kernel from model derivatives. The quantum
 track now does the same: `theories/Quantum/JacobianKernel.v` defines a
 quantum-circuit Jacobian kernel from parameter-shift gradients, and bridges it
-to the earlier scalar surrogates, which are kept unchanged.
+to the earlier scalar surrogates, which are kept unchanged. `theories/Quantum/Circuit.v`
+supplies the circuit model and proves the parameter-shift rule exactly.
 
 ### Current state
 
-- **Done:** the quantum-circuit Jacobian kernel is defined and proved
-  symmetric and positive semidefinite for any parametrized expectation
-  function; noise scaling and linear qubit scaling are derived from it.
-- **Concrete circuit:** a real-amplitude RY qubit model, with Coq-checked
-  closed forms and an agreement between the shift rule and the derivative.
-- **Still assumed:** the abstract kernel takes the expectation function `f`
-  as given. Complex amplitudes, general gates/observables, entangling circuits,
-  and a proof that the parameter-shift rule is exact for every gate are not
-  formalized. The surrogate lemmas in `KernelProof.v` remain assumption-driven.
+The quantum-circuit Jacobian kernel is defined from circuits, with no assumed
+expectation function:
+
+- `Circuit.v` builds the expectation value $f(\theta,x)$ from states, unitary
+  gates, an input encoding and a measured observable.
+- It proves the **parameter-shift rule exactly**: the shifted difference
+  equals the true derivative of $f$ in every parameter.
+- `JacobianKernel.v` builds the kernel from those shifts, proves it
+  symmetric and positive semidefinite, and derives noise and qubit scaling.
+- `KernelProof.v` keeps the earlier scalar surrogates; the Jacobian kernel
+  recovers its linear scaling law for the product circuit.
+
+Modeling convention: a complex Hilbert space $\mathbb C^d$ is represented by
+its real form $\mathbb R^{2d}$, where Hermitian observables are symmetric
+operators and $e^{-itG/2}$ with $G^2=I$ is the rotation
+$\cos(t/2)I+\sin(t/2)J$ with $J=-iG$. This is an exact reformulation, not an
+approximation. Each trainable parameter drives one gate (shared parameters
+need several shifts and are outside this rule). Gates, observables and
+encodings are arbitrary, so the results cover every circuit of this form.
 
 ### What is formalized here?
 
@@ -199,41 +210,63 @@ The base contribution and both gains are assumed nonnegative, with
 $0\le\varepsilon\le1$; the theorem verifies that combining them preserves
 nonnegativity, rather than proving a quantum advantage.
 
-**Quantum-circuit Jacobian kernel.** For a circuit expectation $f(\theta,x)$,
-the parameter-shift Jacobian feature and kernel are
+**Circuits and the exact parameter-shift rule** (`Circuit.v`). A circuit is a
+list of gates, each a fixed isometry or a rotation by a trainable parameter,
+applied to an encoded input $|\psi(x)\rangle$ and read out through an observable
+$O$:
 
 ```math
-J_k(x)=\tfrac12\bigl(f(\theta+\tfrac\pi2e_k,x)-f(\theta-\tfrac\pi2e_k,x)\bigr),
-\qquad
-\mathrm{QNTK}(x,y)=\sum_{k<P}J_k(x)J_k(y).
+f(\theta,x)=\langle\psi_\theta(x)|\,O\,|\psi_\theta(x)\rangle .
 ```
 
-Coq proves, for any `f`, that this kernel is symmetric, positive semidefinite
-(via the shared `GramKernel` closure rules), and nonnegative on the diagonal.
-Attenuating the expectation by $(1-\varepsilon)$ scales the kernel by exactly
-$(1-\varepsilon)^2$, and on the diagonal it stays below the scalar
+Coq proves the rotation gates are unitary, that $f$ depends on each parameter
+as $A+B\cos t+D\sin t$, and from this the exact rule
+
+```math
+\frac{\partial f}{\partial\theta_k}
+=\tfrac{1}{2}\Bigl(f\bigl(\theta+\tfrac{\pi}{2}e_k,x\bigr)
+-f\bigl(\theta-\tfrac{\pi}{2}e_k,x\bigr)\Bigr).
+```
+
+**Quantum-circuit Jacobian kernel** (`JacobianKernel.v`). The Jacobian feature
+and kernel are
+
+```math
+J_k(x)=\tfrac{1}{2}\Bigl(f\bigl(\theta+\tfrac{\pi}{2}e_k,x\bigr)
+-f\bigl(\theta-\tfrac{\pi}{2}e_k,x\bigr)\Bigr),
+\qquad
+\mathrm{QNTK}(x,y)=\sum_{k=0}^{P-1}J_k(x)J_k(y).
+```
+
+By the rule above, `circuit_qntk_is_jacobian_kernel` shows this is the inner
+product of the true parameter gradients of every circuit's expectation value,
+exactly as in the classical NTK. Coq also proves it is symmetric, positive
+semidefinite (via the shared `GramKernel` closure rules) and nonnegative on the
+diagonal. Attenuating the expectation by $(1-\varepsilon)$ scales the kernel by
+exactly $(1-\varepsilon)^2$, and on the diagonal it stays below the scalar
 `fault_tolerant_qntk_estimate`.
 
-**Concrete RY circuit.** On real-amplitude qubits, encode $x$ with $R_Y(x)$,
-apply $R_Y(\theta)$, and measure $Z$: Coq proves
-$f(\theta,x)=\cos(\theta+x)$, that RY acts linearly on the existing
-`superposition`, and that the shift value equals the derivative
-$-\sin(\theta+x)$. For the $n$-qubit product circuit measuring the sum of
-$Z$ observables,
+**Concrete circuits.** For one qubit, encode $x$ with $R_Y(x)$, apply
+$R_Y(\theta)$ and measure $Z$. Coq proves this circuit, built from the general
+model, has $f(\theta,x)=\cos(\theta+x)$. For the $n$-qubit product circuit
+measuring the sum of $Z$ observables, the shift rule is the exact derivative
+and
 
 ```math
 J_k(x)=-\sin(\theta_k+x),\qquad
-\mathrm{QNTK}(x,y)=\sum_{k<n}\sin(\theta_k+x)\sin(\theta_k+y),
+\mathrm{QNTK}(x,y)=\sum_{k=0}^{n-1}\sin(\theta_k+x)\sin(\theta_k+y).
 ```
 
-and with equal angles this is exactly `scalable_qntk_estimate n q` with
-$q=\sin(\theta_0+x)\sin(\theta_0+y)$, so the old linear-scaling surrogate is
-now derived rather than assumed for this circuit.
+With equal angles this is exactly `scalable_qntk_estimate n q` for
+$q=\sin(\theta_0+x)\sin(\theta_0+y)$, so the linear-scaling surrogate is
+derived rather than assumed for this circuit.
 
 ### File layout
 
+- `theories/Quantum/Circuit.v`:
+  states, unitary rotation gates, observables and circuits; the trigonometric form of the expectation value; the exact parameter-shift rule; the kernel-is-gradient-inner-product theorem; and the single-qubit RY instance.
 - `theories/Quantum/JacobianKernel.v`:
-  parameter-shift Jacobian kernel, its Gram properties, noise scaling, the RY/product-circuit instance, and bridges to `KernelProof.v`.
+  parameter-shift Jacobian kernel, its Gram properties, noise scaling, the product-circuit instance, and bridges to `KernelProof.v`.
 - `theories/Quantum/KernelProof.v`:
   assumption-explicit QNTK proof layer with:
   - multiplicative noise attenuation model,

@@ -11,7 +11,9 @@
                                                    - f(theta-pi/2 e_k) x) / 2.
 
     This mirrors the classical NTK construction (kernel from model
-    derivatives) and reuses the shared Gram layer of [Kernel/Core.v].  The
+    derivatives) and reuses the shared Gram layer of [Kernel/Core.v].  Here
+    [f] is any expectation function; [Circuit.v] constructs [f] from gates,
+    states and observables and proves the shift rule is its exact derivative.  The
     earlier scalar surrogates in [KernelProof.v] are related to it by the
     bridge theorems at the end of this file. *)
 
