@@ -127,34 +127,36 @@ quantum-circuit Jacobian kernel.
 
 ### What is formalized here?
 
-1. **Fault Tolerance (non-vacuous bound)**: for nonnegative ideal signal and error rate in `[0,1]`, the noisy QNTK estimate is proved to stay between `0` and the ideal value.
+**Fault Tolerance (non-vacuous bound)**: for nonnegative ideal signal and error rate in `[0,1]`, the noisy QNTK estimate is proved to stay between `0` and the ideal value.
 
-   ```math
-   Q_{\mathrm{noisy}} = Q_{\mathrm{ideal}}(1-\varepsilon),
-   \qquad 0 \le Q_{\mathrm{noisy}} \le Q_{\mathrm{ideal}}.
-   ```
+```math
+Q_{\mathrm{noisy}} = Q_{\mathrm{ideal}}(1-\varepsilon),
+\qquad 0 \le Q_{\mathrm{noisy}} \le Q_{\mathrm{ideal}}.
+```
 
-   Here $Q_{\mathrm{ideal}}\ge0$ and $0\le\varepsilon\le1$ are explicit
-   assumptions of the scalar attenuation model.
-2. **Scalability (linear and monotone)**: the size-indexed QNTK surrogate is linear in system size, monotone under nonnegative per-qubit contribution, and has a one-step increment law.
+Here $Q_{\mathrm{ideal}}\ge0$ and $0\le\varepsilon\le1$ are explicit
+assumptions of the scalar attenuation model.
 
-   ```math
-   Q_n = n q,\qquad Q_{n+1}=Q_n+q.
-   ```
+**Scalability (linear and monotone)**: the size-indexed QNTK surrogate is linear in system size, monotone under nonnegative per-qubit contribution, and has a one-step increment law.
 
-   Here $n$ is the number of qubits and $q\ge0$ is an assumed per-qubit
-   contribution, so increasing $n$ cannot decrease the estimate.
-3. **Compositional quantum gains**: superposition and entanglement gains are represented explicitly as abstract nonnegative contributions used in a derived effective QNTK estimate.
+```math
+Q_n = n q,\qquad Q_{n+1}=Q_n+q.
+```
 
-   ```math
-   Q_{\mathrm{effective}}
-   = n(q_{\mathrm{base}}+g_{\mathrm{superposition}}+g_{\mathrm{entanglement}})
-     (1-\varepsilon)\ge0.
-   ```
+Here $n$ is the number of qubits and $q\ge0$ is an assumed per-qubit
+contribution, so increasing $n$ cannot decrease the estimate.
 
-   The base contribution and both gains are assumed nonnegative, with
-   $0\le\varepsilon\le1$; the theorem verifies that combining them preserves
-   nonnegativity, rather than proving a quantum advantage.
+**Compositional quantum gains**: superposition and entanglement gains are represented explicitly as abstract nonnegative contributions used in a derived effective QNTK estimate.
+
+```math
+Q_{\mathrm{effective}}
+= n(q_{\mathrm{base}}+g_{\mathrm{superposition}}+g_{\mathrm{entanglement}})
+  (1-\varepsilon)\ge0.
+```
+
+The base contribution and both gains are assumed nonnegative, with
+$0\le\varepsilon\le1$; the theorem verifies that combining them preserves
+nonnegativity, rather than proving a quantum advantage.
 
 ### File layout
 
@@ -196,38 +198,40 @@ can be built and verified step by step.
 
 ### What is formalized here?
 
-1. **Harmonic feature kernel:** the feature $h(n)=1/(n+1)$ induces
-   $K(m,n)=h(m)h(n)$. Coq proves the feature is positive and non-increasing,
-   and that the kernel is symmetric with nonnegative finite quadratic forms.
-2. **Finite zeta Dirichlet kernel:** for a natural-number cutoff $N$,
+**Harmonic feature kernel:** the feature $h(n)=1/(n+1)$ induces
+$K(m,n)=h(m)h(n)$. Coq proves the feature is positive and non-increasing,
+and that the kernel is symmetric with nonnegative finite quadratic forms.
 
-   ```math
-   Z_N(m,n)=\sum_{r=1}^{N}r^{-(m+n)}.
-   ```
+**Finite zeta Dirichlet kernel:** for a natural-number cutoff $N$,
 
-   When $m+n>1$, these partial sums converge to $\zeta(m+n)$; this
-   development proves facts about each finite sum, not that limit. The kernel
-   is defined inductively from the empty sum, adding one feature outer
-   product at each step. Its finite Gram form is a sum of squares,
+```math
+Z_N(m,n)=\sum_{r=1}^{N}r^{-(m+n)}.
+```
 
-   ```math
-   \sum_{i,j}c_i c_j Z_N(n_i,n_j)
-   =\sum_{r=1}^{N}\left(\sum_i c_i r^{-n_i}\right)^2\ge0,
-   ```
+When $m+n>1$, these partial sums converge to $\zeta(m+n)$; this
+development proves facts about each finite sum, not that limit. The kernel
+is defined inductively from the empty sum, adding one feature outer
+product at each step. Its finite Gram form is a sum of squares,
 
-   so Coq proves its symmetry and positive semidefiniteness.
-3. **Finite theta-weighted kernel:**
-   `theories/Riemann/Theta.v` defines
+```math
+\sum_{i,j}c_i c_j Z_N(n_i,n_j)
+=\sum_{r=1}^{N}\left(\sum_i c_i r^{-n_i}\right)^2\ge0,
+```
 
-   ```math
-   T_{N,t}(m,n)=\sum_{r=1}^{N}e^{-t r^2}r^{-(m+n)}.
-   ```
+so Coq proves its symmetry and positive semidefiniteness.
 
-   Its inductive definition adds one Gaussian-weighted feature outer product
-   at each step. Since each weight $e^{-t r^2}$ is positive, its finite
-   Gram form is also a sum of nonnegative weighted squares. Coq proves
-   symmetry and positive semidefiniteness for every finite cutoff and real
-   $t$; at $t=0$, it proves $T_{N,0}=Z_N$.
+**Finite theta-weighted kernel:**
+`theories/Riemann/Theta.v` defines
+
+```math
+T_{N,t}(m,n)=\sum_{r=1}^{N}e^{-t r^2}r^{-(m+n)}.
+```
+
+Its inductive definition adds one Gaussian-weighted feature outer product
+at each step. Since each weight $e^{-t r^2}$ is positive, its finite
+Gram form is also a sum of nonnegative weighted squares. Coq proves
+symmetry and positive semidefiniteness for every finite cutoff and real
+$t$; at $t=0$, it proves $T_{N,0}=Z_N$.
 
 The community project
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
